@@ -1,6 +1,6 @@
 {
   "type": "vector.function",
-  "description": "Rank startup ideas by innovation depth and defensibility. Evaluates fundamental insight, innovation type, genuine novelty, category reimagination, buzzword independence, network effects, technology moats, flywheel dynamics, commoditization risk, and first-mover advantages. Returns a probability distribution where scores sum to ~1, representing relative innovation strength.",
+  "description": "Rank startup ideas by innovation depth and defensibility. Evaluates fundamental insight, innovation type, genuine novelty, category reimagination, buzzword independence, network effects, technology moats, and flywheel dynamics. Returns scores summing to ~1.",
   "input_schema": {
     "type": "object",
     "description": "Input for ranking startup ideas by innovation depth and defensibility",
