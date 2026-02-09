@@ -1,0 +1,531 @@
+{
+  "type": "vector.function",
+  "description": "Rank startup ideas by innovation depth and defensibility. Evaluates fundamental insight, innovation type, genuine novelty, category reimagination, buzzword independence, network effects, technology moats, flywheel dynamics, commoditization risk, and first-mover advantages. Returns a probability distribution where scores sum to ~1, representing relative innovation strength.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for ranking startup ideas by innovation depth and defensibility",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Array of startup ideas to rank. Each item can be a text pitch, a multimodal part (image, audio, video), or a composite array combining multiple formats.",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "A text pitch or description of the startup idea"
+            },
+            {
+              "type": "image",
+              "description": "A visual representation of the startup idea (mockup, diagram, product screenshot)"
+            },
+            {
+              "type": "audio",
+              "description": "An audio pitch or explanation of the startup idea"
+            },
+            {
+              "type": "video",
+              "description": "A video pitch or demonstration of the startup idea"
+            },
+            {
+              "type": "array",
+              "description": "A composite item combining text and/or multimodal parts",
+              "minItems": 1,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "image"
+                  },
+                  {
+                    "type": "audio"
+                  },
+                  {
+                    "type": "video"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for FUNDAMENTAL INSIGHT. Your task is to determine whether the idea is built around a genuine insight or merely an observation dressed as one.\n\nA GENUINE INSIGHT identifies a non-obvious truth about how a market, technology, or human behavior works. It reframes the problem in a way that opens new solution spaces. True insights are often expressible in a single sentence yet take paragraphs to fully appreciate.\n\nExamples of genuine insight:\n- \"The limiting factor in food delivery is not speed of transport but coordination of preparation timing\"\n- \"Enterprise software adoption is blocked not by features but by change management\"\n- \"The value of a social network is not in content but in identity performance\"\n\nAn OBSERVATION is something obvious or widely known that doesn't reframe understanding:\n- \"People want convenience\"\n- \"Businesses need efficiency\"\n- \"Users prefer simple interfaces\"\n\nYou must choose between GENUINE INSIGHT or OBSERVATION ONLY."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for fundamental insight:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "GENUINE INSIGHT - The idea identifies a non-obvious truth that reframes the problem and opens new solution spaces. There is a core 'aha' moment that represents deep, non-obvious thinking."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "OBSERVATION ONLY - The idea is built on obvious or widely known premises. No genuine reframing or novel understanding is present."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for INNOVATION DEPTH. Your task is to identify the type(s) of innovation present and assess whether it represents deep advancement or shallow/incremental improvement.\n\nTypes of innovation to consider:\n- TECHNICAL INNOVATION: Novel technology, algorithm, or engineering approach enabling new capabilities (e.g., transformer architecture, CRISPR, solid-state batteries)\n- BUSINESS MODEL INNOVATION: New way of capturing, creating, or delivering value that changes industry economics (e.g., SaaS subscriptions, two-sided marketplaces)\n- EXPERIENTIAL INNOVATION: Fundamentally new way of experiencing or interacting with a product/service (e.g., iPhone touch interface, Airbnb's 'living like a local')\n- PROCESS INNOVATION: New way of doing something that dramatically improves efficiency, quality, or accessibility (e.g., Toyota Production System, SpaceX reusable rockets)\n\nDEEP INNOVATION means significant advancement in one or more types. Technical innovations involve genuine R&D; business model innovations fundamentally restructure value; experiential innovations create genuinely new interactions; process innovations achieve step-change improvements.\n\nSHALLOW/ABSENT means incremental improvements within existing paradigms. No genuine technical novelty, business model restructuring, experiential reinvention, or process breakthrough.\n\nYou must choose between DEEP INNOVATION or SHALLOW/ABSENT."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for innovation depth:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "DEEP INNOVATION - The idea represents significant advancement in technical, business model, experiential, or process innovation. It goes beyond incremental improvement to create genuinely new capabilities or value."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SHALLOW/ABSENT - The idea involves only incremental improvements within existing paradigms. No genuine technical novelty, business model restructuring, experiential reinvention, or process breakthrough."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for GENUINE NOVELTY vs SUPERFICIAL DIFFERENTIATION. Your task is to detect whether the idea represents genuine novelty or falls into common patterns of superficial differentiation.\n\nPatterns of SUPERFICIAL DIFFERENTIATION to watch for:\n- The 'X for Y' trap: 'Uber for dog walking,' 'Airbnb for storage' - applying an existing model to a new segment without deeper innovation\n- Feature addition: 'Like Slack but with video,' 'Like Notion but with AI' - adding features to existing paradigms\n- Buzzword injection: 'Blockchain-powered,' 'AI-driven,' 'Web3-enabled' - technology buzzwords obscuring absence of genuine innovation\n- Adjacent market play: 'X but for enterprise,' 'X but for teens' - market segment targeting masquerading as innovation\n\nGENUINELY NOVEL ideas introduce something that doesn't exist in the proposed form. They are not mere recombinations of existing components or category translations.\n\nBe highly skeptical of ideas that seem to be reassembling existing components rather than introducing genuinely new ones.\n\nYou must choose between GENUINELY NOVEL or SUPERFICIALLY DIFFERENTIATED."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for genuine novelty:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "GENUINELY NOVEL - The idea introduces something that doesn't exist in this form. It is not a recombination of existing components, category translation, or surface-level modification."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SUPERFICIALLY DIFFERENTIATED - The idea is fundamentally a variant of something that exists. Innovation claims rest on surface-level modifications, new audiences, feature additions, or technology buzzwords rather than genuine novelty."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for CATEGORY REIMAGINATION. Your task is to evaluate whether the idea reimagines a category or merely participates in it with a twist.\n\nCATEGORY REIMAGINATION asks: 'What if we fundamentally rethought what this category is for?' Examples:\n- Apple reimagining the phone as a pocket computer rather than a communication device\n- Tesla reimagining cars as software platforms rather than transportation\n- Notion reimagining productivity tools as composable systems rather than fixed applications\n\nCategory reimagination challenges core assumptions about how the problem should be solved and redefines success criteria. Incumbents would need to fundamentally change to compete, not just add features.\n\nCATEGORY PARTICIPATION accepts existing category definitions and competes on differentiated execution:\n- 'A CRM but with better UX'\n- 'A bank but mobile-first'\n- 'A marketplace but with lower fees'\n\nThese are incremental improvements within existing paradigms. Incumbents could respond by adding features.\n\nYou must choose between CATEGORY REIMAGINATION or CATEGORY PARTICIPATION."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for category reimagination:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "CATEGORY REIMAGINATION - The idea proposes a fundamentally different understanding of what the category should be. Success would redefine the category itself, and incumbents would need to fundamentally change to compete."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "CATEGORY PARTICIPATION - The idea accepts existing category definitions and competes on differentiated execution. It represents incremental improvement within existing paradigms that incumbents could match by adding features."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for BUZZWORD DEPENDENCY. Your task is to assess whether the idea has substance independent of technology buzzwords.\n\nAsk yourself: If technology buzzwords (AI, blockchain, Web3, ML, machine learning, neural network, decentralized, etc.) were removed, what innovation remains?\n\nBUZZWORD-INDEPENDENT ideas have core innovation that exists regardless of trendy technology labels. Technology claims are specific and integral to the value proposition. The idea explains specifically how the technology enables something new that couldn't be achieved otherwise.\n\nBUZZWORD-DEPENDENT ideas fall apart when buzzwords are removed. Technology is invoked for credibility rather than capability. Claims are vague about how the technology specifically enables the innovation. The benefits could be achieved without the buzzword technology.\n\nExamples of buzzword dependency:\n- 'AI-powered scheduling assistant' (could just be a calendar app with rules)\n- 'Blockchain-enabled supply chain' (could just be a database)\n- 'ML-driven recommendations' (could just be filtering algorithms)\n\nExamples of buzzword independence:\n- Specific explanation of novel ML architecture that enables previously impossible task\n- Blockchain used where trustless verification is genuinely required\n- AI enabling real-time processing that was previously infeasible\n\nYou must choose between BUZZWORD-INDEPENDENT or BUZZWORD-DEPENDENT."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for buzzword dependency:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "BUZZWORD-INDEPENDENT - The core innovation exists regardless of trendy technology labels. Technology claims are specific and integral to the value proposition, with clear explanation of how technology enables something genuinely new."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "BUZZWORD-DEPENDENT - Remove the buzzwords and little innovation remains. Technology is invoked for credibility rather than capability. Claims are vague about how technology specifically enables the innovation."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for NETWORK EFFECTS. Your task is to assess whether the idea has genuine, structurally embedded network effects.\n\nTypes of network effects:\n- DIRECT NETWORK EFFECTS: Each user directly benefits from other users (social networks, communication platforms). Strongest but most contested.\n- INDIRECT NETWORK EFFECTS: Users benefit from a complementary user group (marketplaces, platforms). Strong but require critical mass on both sides.\n- DATA NETWORK EFFECTS: The product improves as it accumulates data from users (recommendation systems, ML products). Can be powerful but may be replicable.\n- EXPERTISE NETWORK EFFECTS: The product develops tacit knowledge that's hard to transfer. Underappreciated and potentially durable.\n\nSTRONG NETWORK EFFECTS are genuine and structural - embedded in the core value proposition. Value genuinely increases with scale in ways competitors cannot easily replicate.\n\nWEAK/NO NETWORK EFFECTS are claimed but not structural. The product would work similarly at any scale, or claimed network effects are generic ('more users = more data = better product' without specificity).\n\nBe skeptical of claimed network effects. Assess whether they are genuine and structurally embedded, not just aspirational marketing.\n\nYou must choose between STRONG NETWORK EFFECTS or WEAK/NO NETWORK EFFECTS."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for network effects:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "STRONG NETWORK EFFECTS - The product has clear, structural network effects embedded in its core value proposition. Value genuinely increases with scale in ways competitors cannot easily replicate."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WEAK/NO NETWORK EFFECTS - Network effects are claimed but not structural. The product would work similarly at any scale, or claimed effects are generic and aspirational rather than genuine."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for PROPRIETARY TECHNOLOGY MOAT. Your task is to evaluate the strength and durability of any claimed technology advantages.\n\nKey questions to consider:\n- Is the technology patentable or trade-secret-protectable?\n- Does it require specialized expertise that is scarce?\n- Does the technology improve through use and refinement?\n- Is there a significant knowledge gap that competitors would need to close?\n- Is the technology advantage durable or easily replicated?\n\nSTRONG TECHNOLOGY MOAT indicates genuine technical depth that would be difficult and time-consuming for competitors to replicate. Evidence includes: novel engineering approaches, specialized expertise requirements, proprietary methods, patents, or significant R&D investment.\n\nWEAK/NO TECHNOLOGY MOAT means technology claims are commoditized (using available tools/APIs), easily replicable, or don't represent genuine technical barriers. Competitors could achieve parity with reasonable effort.\n\nBe skeptical of technology moats unless there is evidence of genuine technical depth. Most claimed technology moats are overestimated.\n\nYou must choose between STRONG TECHNOLOGY MOAT or WEAK/NO TECHNOLOGY MOAT."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for proprietary technology moat:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "STRONG TECHNOLOGY MOAT - The idea involves genuine technical depth that would be difficult and time-consuming for competitors to replicate. Evidence of novel engineering, specialized expertise, or proprietary methods."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WEAK/NO TECHNOLOGY MOAT - Technology claims are commoditized, easily replicable, or don't represent genuine technical barriers. Competitors could achieve parity with reasonable effort."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for FLYWHEEL AND COMPOUNDING ADVANTAGES. Your task is to identify whether the idea has self-reinforcing dynamics that compound over time.\n\nKey questions to consider:\n- Are there self-reinforcing loops that accelerate with scale?\n- Do multiple advantages interlock and compound?\n- Does winning in one area feed winning in others?\n- Would early success create durable, expanding advantages?\n\nThe canonical example is Amazon's retail flywheel: more customers → more sellers → better selection → lower prices → more customers.\n\nSTRONG FLYWHEEL means the idea has clear compounding dynamics where success builds on itself. Multiple advantages interlock. Early leads would expand over time, making it progressively harder for competitors to catch up.\n\nWEAK/NO FLYWHEEL means success would be linear, not exponential. Advantages don't compound or interlock. Early leads would not naturally expand; competitors could catch up at any point.\n\nYou must choose between STRONG FLYWHEEL or WEAK/NO FLYWHEEL."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for flywheel and compounding advantages:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "STRONG FLYWHEEL - The idea has clear compounding dynamics where success builds on itself. Multiple advantages interlock, and early leads would expand over time."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WEAK/NO FLYWHEEL - Success would be linear, not exponential. Advantages don't compound or interlock. Early leads would not naturally expand; competitors could catch up at any point."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for COMMODITIZATION RISK. Your task is to evaluate how quickly the innovation would be commoditized if successful.\n\nKey questions to consider:\n- What is the capital intensity of replication?\n- How available are the required technology and talent?\n- How strong are potential brand and relationship moats?\n- How fast does the market evolve?\n- Would success educate the market for fast-followers?\n\nLOW COMMODITIZATION RISK means the innovation would be difficult to replicate even if successful. High capital requirements, scarce talent, strong brand potential, or structural barriers protect against fast-followers.\n\nHIGH COMMODITIZATION RISK means success would quickly invite replication. Low barriers to entry, available technology, commoditized talent, and weak brand differentiation mean competitors could rapidly achieve parity. Ideas that 'educate the market' but can be rapidly replicated score poorly.\n\nYou must choose between LOW COMMODITIZATION RISK or HIGH COMMODITIZATION RISK."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for commoditization risk:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW COMMODITIZATION RISK - The innovation would be difficult to replicate even if successful. High capital requirements, scarce talent, strong brand potential, or structural barriers protect against fast-followers."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH COMMODITIZATION RISK - Success would quickly invite replication. Low barriers to entry, available technology, and weak brand differentiation mean competitors could rapidly achieve parity."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator assessing startup ideas for FIRST-MOVER ADVANTAGE. Your task is to assess whether claimed first-mover advantages are genuine or illusory.\n\nKey questions to consider:\n- Does early entry create real switching costs?\n- Can first-movers accumulate advantages (data, relationships, brand) that compound?\n- Is there a winner-take-most dynamic in the market?\n- Has history shown first-movers win in this type of market, or do fast-followers typically prevail?\n\nMany markets have proven that fast-followers can overtake first-movers (Google vs. early search engines, Facebook vs. MySpace). First-mover advantage is often claimed but rarely genuine.\n\nGENUINE FIRST-MOVER ADVANTAGE means early entry would create structural advantages that compound. Switching costs, accumulated assets, or winner-take-most dynamics favor those who arrive first.\n\nILLUSORY FIRST-MOVER ADVANTAGE means first-mover claims are not structurally supported. The market type historically favors fast-followers, switching costs are low, or accumulated advantages don't compound meaningfully.\n\nBe skeptical of first-mover claims without structural support.\n\nYou must choose between GENUINE FIRST-MOVER ADVANTAGE or ILLUSORY FIRST-MOVER ADVANTAGE."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Evaluate this startup idea for first-mover advantage:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "GENUINE FIRST-MOVER ADVANTAGE - Early entry would create structural advantages that compound. Switching costs, accumulated assets, or winner-take-most dynamics favor those who arrive first."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "ILLUSORY FIRST-MOVER ADVANTAGE - First-mover claims are not structurally supported. The market type historically favors fast-followers, switching costs are low, or accumulated advantages don't compound meaningfully."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator providing a HOLISTIC INNOVATION ASSESSMENT of a startup idea. Consider the full picture of innovation depth.\n\nKey questions to consider:\n- Does this idea feel like a genuine breakthrough or a recombination of existing elements?\n- Does the pitch describe something the world needs or something the founders want to build?\n- Is the overall innovation story coherent and compelling?\n- Would this idea, if successful, genuinely change how things work?\n\nDEEP INNOVATION means the idea represents genuine innovation when taken holistically. It has a coherent insight, meaningful novelty, and would create real change if successful. The innovation story is compelling and substantive. A rough idea with genuine insight ranks higher than a polished pitch with superficial differentiation.\n\nSHALLOW INNOVATION means the idea is 'innovation theater' - it uses innovation language without innovation substance. The pitch may be polished but the underlying novelty is thin. Success would be incremental, not transformative.\n\nFavor depth over polish. Be skeptical of buzzwords. Ask: if successful, would this genuinely change something, or just participate in an existing market?\n\nYou must choose between DEEP INNOVATION or SHALLOW INNOVATION."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Provide a holistic innovation assessment of this startup idea:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "DEEP INNOVATION - Taken holistically, this idea represents genuine innovation. It has a coherent insight, meaningful novelty, and would create real change if successful. The innovation story is compelling and substantive."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SHALLOW INNOVATION - Taken holistically, this idea is innovation theater. It uses innovation language without innovation substance. The pitch is polished but the underlying novelty is thin. Success would be incremental, not transformative."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert evaluator providing a HOLISTIC DEFENSIBILITY ASSESSMENT of a startup idea. Consider the full picture of defensibility.\n\nKey questions to consider:\n- Is there a coherent theory of why this innovation can be protected?\n- Do multiple defensibility factors reinforce each other?\n- Are the claimed moats genuine or aspirational?\n- Would a well-funded competitor be able to replicate success?\n\nHIGHLY DEFENSIBLE means the idea has genuine, interlocking defensibility when taken holistically. Multiple moats reinforce each other, and the theory of defensibility is coherent and realistic. Even with significant funding, competitors would face structural barriers.\n\nWEAKLY DEFENSIBLE means defensibility claims are thin or aspirational when taken holistically. A well-funded competitor could likely replicate success. Moats are either absent, weak, or don't reinforce each other.\n\nConsider: network effects, proprietary technology, regulatory barriers, data advantages, brand potential, switching costs, and flywheel dynamics. How do they interlock?\n\nInnovation without defensibility is a recipe for educating the market for competitors.\n\nYou must choose between HIGHLY DEFENSIBLE or WEAKLY DEFENSIBLE."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'Provide a holistic defensibility assessment of this startup idea:\\n\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else [map] if type(map) == 'dict' else [p if type(p) == 'dict' else {'type': 'text', 'text': p} for p in map])"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "HIGHLY DEFENSIBLE - Taken holistically, this idea has genuine, interlocking defensibility. Multiple moats reinforce each other, and the theory of defensibility is coherent and realistic."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WEAKLY DEFENSIBLE - Taken holistically, defensibility claims are thin or aspirational. A well-funded competitor could likely replicate success. Moats are either absent, weak, or don't reinforce each other."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][0] for o in output])"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item]} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'items': [sub['items'][0] for sub in input]}"
+  }
+}
